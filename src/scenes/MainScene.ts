@@ -1,6 +1,9 @@
 import Phaser from "phaser"
 import bg from "../assets/bg.png"
 import bird from "../assets/bird.png"
+import pipe from "../assets/pipe.png"
+
+import { resizeBird, handleResize, spawnPipes } from "../utils/gameHelpers"
 
 export default class MainScene extends Phaser.Scene {
 
@@ -8,6 +11,8 @@ export default class MainScene extends Phaser.Scene {
     private background!: Phaser.GameObjects.TileSprite
     private bird!: Phaser.Physics.Arcade.Sprite
     private spaceKey?: Phaser.Input.Keyboard.Key
+    private pipes!: Phaser.Physics.Arcade.Group
+    private pipeTimer?: Phaser.Time.TimerEvent
 
     constructor() {
         super("MainScene")
@@ -16,6 +21,7 @@ export default class MainScene extends Phaser.Scene {
     preload() {
         this.load.image("background", bg)
         this.load.image("bird", bird)
+        this.load.image("pipe", pipe)
     }
 
     create() {
@@ -32,9 +38,25 @@ export default class MainScene extends Phaser.Scene {
         this.bird = this.physics.add.sprite(100, 450, "bird")
         this.bird.setGravityY(300)
         this.bird.setCollideWorldBounds(true)
-        this.resizeBird()
+        resizeBird(this.bird, this.scale)
 
-        this.scale.on("resize", this.handleResize, this)
+        // resize handler
+        this.scale.on("resize", (gameSize: Phaser.Structs.Size) =>
+            handleResize(gameSize, this.background, this.bird)
+        )
+
+        // pipe group
+        this.pipes = this.physics.add.group({
+            allowGravity: false,
+            immovable: true,
+        })
+
+        // spawn pipes every 2 seconds
+        this.pipeTimer = this.time.addEvent({
+            delay: 2000, // ms
+            callback: () => spawnPipes(this, this.pipes, this.scale),
+            loop: true,
+        })
         
         // space bar
         this.spaceKey = this.input.keyboard!.addKey(
@@ -48,33 +70,14 @@ export default class MainScene extends Phaser.Scene {
     }
 
     update() {
+        // side scrolling
         this.background.tilePositionX += 2
+
+        // move pipes left
+        Phaser.Actions.Call(this.pipes.getChildren(), (pipe: any) => {
+            if (pipe.x < -pipe.width) {
+                pipe.destroy()
+            }
+        }, this)
     }
-
-
-    // helpers
-    private resizeBird() {
-        if (!this.bird) return
-        this.bird.setPosition(this.scale.width / 6, this.scale.height / 2) // positioning birdy
-
-        // scale bird relative to screen size
-        const scaleFactor = Math.min(this.scale.width, this.scale.height) / 800
-        this.bird.setScale(scaleFactor * 3) // tweak multiplier (3) if too small/big
-    }
-
-    private handleResize(gameSize: Phaser.Structs.Size) {
-        const { width, height } = gameSize
-
-        // resize bg tile
-        const bgHeight = this.background.height
-        const bgScale = height / bgHeight
-        this.background.setDisplaySize(width, bgHeight * bgScale)
-        this.background.setY(height)
-
-        // reposition + rescale bird
-        this.bird.setPosition(width / 6, height / 2)
-        const scaleFactor = Math.min(width, height) / 800
-        this.bird.setScale(scaleFactor * 3)
-    }
-
 }
