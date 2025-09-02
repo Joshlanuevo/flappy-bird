@@ -57,3 +57,72 @@ export function spawnPipes(
   bottomPipe.setOrigin(0.5, 0) // Top-center anchor
   bottomPipe.setVelocityX(-200)
 }
+
+export function gameOver(scene: Phaser.Scene & {
+  bird: Phaser.Physics.Arcade.Sprite,
+  pipes: Phaser.Physics.Arcade.Group,
+  pipeTimer?: Phaser.Time.TimerEvent,
+}) {
+    // stop bird
+    scene.bird.setTint(0xff0000)
+    scene.bird.setVelocity(0)
+    scene.bird.body!.enable = false
+
+    // stop pipes
+    scene.pipes.setVelocityX(0)
+    scene.pipes.children.iterate((pipe: any) => {
+        pipe.body.enable = false
+        pipe.setVelocity(0)
+        return true
+    })
+
+    // stop spawning new pipes
+    if (scene.pipeTimer) {
+        scene.pipeTimer.remove(false)
+    }
+
+    // game over text
+    const gameOverText = scene.add.text(
+        scene.scale.width / 2,
+        scene.scale.height / 2,
+        "GAME OVER",
+        { fontSize: "48px", color: "#ff0000" },
+    ).setOrigin(0.5)
+
+    // countdown text
+    const countdownText = scene.add.text(
+        scene.scale.width / 2,
+        gameOverText.y + 60,
+        "Restarting in 3...",
+        { fontSize: "32px", color: "#000000" },
+    ).setOrigin(0.5)
+
+    let counter = 3
+
+    // countdown timer
+    const countdownEvent = scene.time.addEvent({
+        delay: 1000, // 1 second
+        repeat: 2,  // will run 3 times total (0,1,2 → 3 ticks)
+        callback: () => {
+            counter--
+            if (counter > 0) {
+                countdownText.setText(`Restarting in ${counter}...`)
+            } else {
+                countdownText.setVisible(false)
+
+                // show restart message AFTER countdown
+                scene.add.text(
+                scene.scale.width / 2,
+                gameOverText.y + 60,
+                "Click SPACE to Restart",
+                { fontSize: "28px", color: "#000000" },
+                ).setOrigin(0.5)
+
+                // allow restart
+                scene.input.keyboard!.once("keydown-SPACE", () => {
+                    scene.scene.restart()
+                })
+            }
+        },
+    })
+}

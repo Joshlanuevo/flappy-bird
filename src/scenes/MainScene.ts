@@ -3,16 +3,21 @@ import bg from "../assets/bg.png"
 import bird from "../assets/bird.png"
 import pipe from "../assets/pipe.png"
 
-import { resizeBird, handleResize, spawnPipes } from "../utils/gameHelpers"
+import { 
+    resizeBird, 
+    handleResize, 
+    spawnPipes,
+    gameOver,
+ } from "../utils/gameHelpers"
 
 export default class MainScene extends Phaser.Scene {
 
     // variables
     private background!: Phaser.GameObjects.TileSprite
-    private bird!: Phaser.Physics.Arcade.Sprite
+    bird!: Phaser.Physics.Arcade.Sprite
     private spaceKey?: Phaser.Input.Keyboard.Key
-    private pipes!: Phaser.Physics.Arcade.Group
-    private pipeTimer?: Phaser.Time.TimerEvent
+    pipes!: Phaser.Physics.Arcade.Group
+    pipeTimer?: Phaser.Time.TimerEvent
 
     constructor() {
         super("MainScene")
@@ -67,6 +72,11 @@ export default class MainScene extends Phaser.Scene {
         this.spaceKey.on("down", () => {
             this.bird.setVelocityY(-250)
         })
+
+        // collision detection
+        this.physics.add.collider(this.bird, this.pipes, () => {
+            gameOver(this)
+        }, undefined, this)
     }
 
     update() {
