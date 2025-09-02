@@ -5,12 +5,12 @@ import bird from "../assets/bird.png"
 export default class MainScene extends Phaser.Scene {
 
     // variables
-    private background!: Phaser.GameObjects.Image
+    private background!: Phaser.GameObjects.TileSprite
     private bird!: Phaser.Physics.Arcade.Sprite
     private spaceKey?: Phaser.Input.Keyboard.Key
 
     constructor() {
-        super("MainScene");
+        super("MainScene")
     }
 
     preload() {
@@ -20,8 +20,13 @@ export default class MainScene extends Phaser.Scene {
 
     create() {
         // bg
-        this.background = this.add.image(0, 0, "background").setOrigin(0, 0)
-        this.resizeBackground();
+        this.background = this.add
+            .tileSprite(0, 0, this.scale.width, 0, "background")
+            .setOrigin(0, 0)
+
+        const bgHeight = this.background.height
+        const bgScale = this.scale.height / bgHeight
+        this.background.setScale(bgScale).setOrigin(0, 1).setY(this.scale.height)
 
         // birdy 
         this.bird = this.physics.add.sprite(100, 450, "bird")
@@ -37,21 +42,17 @@ export default class MainScene extends Phaser.Scene {
         )
 
         // jumps
-        this.spaceKey.on("down", () => {   
+        this.spaceKey.on("down", () => {
             this.bird.setVelocityY(-250)
         })
     }
 
-    update() {}
+    update() {
+        this.background.tilePositionX += 2
+    }
 
 
     // helpers
-    private resizeBackground() {
-        if (!this.background) return
-        this.background.displayWidth = this.scale.width
-        this.background.displayHeight = this.scale.height
-    }
-
     private resizeBird() {
         if (!this.bird) return
         this.bird.setPosition(this.scale.width / 6, this.scale.height / 2) // positioning birdy
@@ -64,12 +65,14 @@ export default class MainScene extends Phaser.Scene {
     private handleResize(gameSize: Phaser.Structs.Size) {
         const { width, height } = gameSize
 
-        // resize bg
-        this.background.displayWidth = width
-        this.background.displayHeight = height
+        // resize bg tile
+        const bgHeight = this.background.height
+        const bgScale = height / bgHeight
+        this.background.setDisplaySize(width, bgHeight * bgScale)
+        this.background.setY(height)
 
         // reposition + rescale bird
-        this.bird.setPosition(width / 2, height / 2)
+        this.bird.setPosition(width / 6, height / 2)
         const scaleFactor = Math.min(width, height) / 800
         this.bird.setScale(scaleFactor * 3)
     }
